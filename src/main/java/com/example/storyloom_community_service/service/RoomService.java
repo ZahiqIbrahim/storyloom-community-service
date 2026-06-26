@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -56,5 +57,44 @@ public class RoomService {
         }catch (Exception e){
             return ResponseEntity.badRequest().body(e.getMessage());
         }
+    }
+
+    public ResponseEntity<?> joinRoom(String roomId, String user) {
+
+        try {
+            Room room = roomRepo.findByRoomId(roomId).orElseThrow(()-> new RuntimeException("Room Not Found!"));
+
+            // check if user already exists in the room
+            if (room.getMembers().contains(user)) {
+                throw new RuntimeException("User already exists in the room");
+            }
+
+            room.getMembers().add(user);
+            roomRepo.save(room);
+            return ResponseEntity.ok("Member added!");
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+
+    }
+
+
+    public ResponseEntity<?> leaveRoom(String roomId, String user) {
+
+        try {
+            Room room = roomRepo.findByRoomId(roomId).orElseThrow(() -> new RuntimeException("Room Not Found!"));
+            // check if user exists in the room
+            if (!room.getMembers().contains(user)) {
+                throw new RuntimeException("User is not a member of this room");
+            }
+
+            room.getMembers().remove(user);
+            roomRepo.save(room);
+            return ResponseEntity.ok("Member removed from the room!");
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+
+
     }
 }

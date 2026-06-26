@@ -30,13 +30,19 @@ public class RoomController {
     //join room
     @PostMapping("/join/{roomId}")
     public ResponseEntity<?> joinRoom(@PathVariable String roomId, @RequestHeader( "X-Authenticated-User") String user){
-        return roomService.deleteRoom(roomId,user);
+        return roomService.joinRoom(roomId,user);
     }
 
+
     //leave room
+    @PostMapping("/leave/{roomId}")
+    public ResponseEntity<?> leaveRoom(@PathVariable String roomId, @RequestHeader( "X-Authenticated-User") String user){
+        return roomService.leaveRoom(roomId,user);
+    }
+
+
     //get my rooms
     //get messages
     //get room details
-
 
 }
