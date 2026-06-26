@@ -1,0 +1,41 @@
+package com.example.storyloom_community_service.service;
+
+import com.example.storyloom_community_service.dto.createRoomReq;
+import com.example.storyloom_community_service.model.Room;
+import com.example.storyloom_community_service.repo.RoomRepo;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
+import java.util.Optional;
+
+@Service
+public class RoomService {
+
+    @Autowired
+    private RoomRepo roomRepo;
+
+    public ResponseEntity<?> createRoom(createRoomReq request, String owner) {
+
+        try {
+            Optional<Room> roomDb = roomRepo.findByRoomId(request.getRoomId());
+
+            if (roomDb.isEmpty()) {
+                throw new RuntimeException("Room Already Exists");
+            }
+
+            Room room = new Room();
+
+            room.setOwner(owner);
+            room.setRoomId(request.getRoomId());
+            room.setRoomDescription(request.getRoomDescription());
+            room.getMembers().add(owner);
+
+            return ResponseEntity.ok(roomRepo.save(room));
+
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+
+    }
+}
