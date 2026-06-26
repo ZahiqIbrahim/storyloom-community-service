@@ -41,7 +41,13 @@ public class RoomController {
     }
 
 
-    //get my rooms
+    //get my rooms (return rooms that user has joined)
+    @GetMapping("/getMyRooms")
+    public ResponseEntity<?> getMyRooms(@RequestHeader( "X-Authenticated-User") String user){
+        return roomService.getMyRoom(user);
+    }
+
+
     //get messages
     //get room details
 

@@ -97,4 +97,15 @@ public class RoomService {
 
 
     }
+
+    public ResponseEntity<?> getMyRoom(String user) {
+
+        try{
+            List<Room> joinedRooms = roomRepo.findRoomsByMember(user);
+            return ResponseEntity.ok(joinedRooms);
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+
+    }
 }
