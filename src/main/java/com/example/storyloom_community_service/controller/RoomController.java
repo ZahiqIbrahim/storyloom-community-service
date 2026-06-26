@@ -49,6 +49,11 @@ public class RoomController {
 
 
     //get messages
+    @GetMapping("/getMessages/{roomId}")
+    public ResponseEntity<?> getMyRooms(@PathVariable String roomId, @RequestHeader( "X-Authenticated-User") String user){
+        return roomService.getMessages(roomId,user);
+    }
+
     //get room details
 
 }

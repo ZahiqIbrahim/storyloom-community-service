@@ -1,6 +1,7 @@
 package com.example.storyloom_community_service.service;
 
 import com.example.storyloom_community_service.dto.createRoomReq;
+import com.example.storyloom_community_service.model.Message;
 import com.example.storyloom_community_service.model.Room;
 import com.example.storyloom_community_service.repo.RoomRepo;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,5 +108,16 @@ public class RoomService {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
 
+    }
+
+    public ResponseEntity<?> getMessages(String roomId, String user) {
+
+        try {
+            Room room = roomRepo.findByRoomId(roomId).orElseThrow(() -> new RuntimeException("Room Not Found!"));
+            List<Message> messages = room.getMessages();
+            return ResponseEntity.ok(messages);
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 }
