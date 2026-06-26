@@ -4,6 +4,7 @@ import com.example.storyloom_community_service.dto.createRoomReq;
 import com.example.storyloom_community_service.model.Room;
 import com.example.storyloom_community_service.repo.RoomRepo;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -20,7 +21,7 @@ public class RoomService {
         try {
             Optional<Room> roomDb = roomRepo.findByRoomId(request.getRoomId());
 
-            if (roomDb.isEmpty()) {
+            if (!roomDb.isEmpty()) {
                 throw new RuntimeException("Room Already Exists");
             }
 
@@ -37,5 +38,23 @@ public class RoomService {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
 
+    }
+
+    public ResponseEntity<?> deleteRoom(String roomId, String user) {
+
+        try {
+            Room room = roomRepo.findByRoomId(roomId).orElseThrow(() -> new RuntimeException("Room Not Found!"));
+
+            String owner = room.getOwner();
+
+            if (!owner.equals(user)) {
+                throw new RuntimeException("Only admin can delete the room");
+            }
+
+            roomRepo.delete(room);
+            return ResponseEntity.ok("Room Deleted!");
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 }

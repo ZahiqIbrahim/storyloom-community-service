@@ -15,11 +15,24 @@ public class RoomController {
 
     //create room
     @PostMapping("/create")
-    public ResponseEntity<?> createRoom(@RequestBody createRoomReq request, @RequestHeader( "X-Authenticated-User") String owner){
-        return roomService.createRoom(request,owner);
+    public ResponseEntity<?> createRoom(@RequestBody createRoomReq request, @RequestHeader( "X-Authenticated-User") String user){
+        return roomService.createRoom(request,user);
     }
+
+
     //delete room
+    @DeleteMapping("/delete/{roomId}")
+    public ResponseEntity<?> deleteRoom(@PathVariable String roomId, @RequestHeader( "X-Authenticated-User") String user){
+        return roomService.deleteRoom(roomId,user);
+    }
+
+
     //join room
+    @PostMapping("/join/{roomId}")
+    public ResponseEntity<?> joinRoom(@PathVariable String roomId, @RequestHeader( "X-Authenticated-User") String user){
+        return roomService.deleteRoom(roomId,user);
+    }
+
     //leave room
     //get my rooms
     //get messages
