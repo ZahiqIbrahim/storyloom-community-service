@@ -1,13 +1,12 @@
 package com.example.storyloom_community_service.model;
 
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.springframework.data.annotation.Id;
 
-import java.lang.reflect.Type;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +24,8 @@ public class Room {
     @Column(unique = true, nullable = false)
     private String roomId;
 
-    @OneToMany(cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
     private List<Message> messages = new ArrayList<>();
 
     private LocalDateTime roomCreatedAt;
@@ -36,6 +36,11 @@ public class Room {
     private String roomDescription;
 
     @ElementCollection
-    private List<String> members;
+    private List<String> members = new ArrayList<>();
+
+    @PrePersist
+    public void prePersist() {
+        roomCreatedAt = LocalDateTime.now();
+    }
 
 }
