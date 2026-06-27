@@ -50,10 +50,14 @@ public class RoomController {
 
     //get messages
     @GetMapping("/getMessages/{roomId}")
-    public ResponseEntity<?> getMyRooms(@PathVariable String roomId, @RequestHeader( "X-Authenticated-User") String user){
+    public ResponseEntity<?> getMessages(@PathVariable String roomId, @RequestHeader( "X-Authenticated-User") String user){
         return roomService.getMessages(roomId,user);
     }
 
     //get room details
+    @GetMapping("/getRoomDetails/{roomId}")
+    public ResponseEntity<?> getRoomDetails(@PathVariable String roomId, @RequestHeader( "X-Authenticated-User") String user){
+        return roomService.getRoomDetails(roomId,user);
+    }
 
 }

@@ -120,4 +120,15 @@ public class RoomService {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
+
+    public ResponseEntity<?> getRoomDetails(String roomId, String user) {
+
+        try {
+            Room room = roomRepo.findByRoomId(roomId).orElseThrow(() -> new RuntimeException("Room Not Found!"));
+
+            return ResponseEntity.ok(room);
+        }catch (Exception e){
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
 }
