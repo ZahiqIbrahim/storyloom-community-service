@@ -1,7 +1,9 @@
 package com.example.storyloom_community_service.controller;
 
 
+import com.example.storyloom_community_service.dto.ChatMessageEvent;
 import com.example.storyloom_community_service.dto.MessageRequest;
+import com.example.storyloom_community_service.kafka.KafkaProducerService;
 import com.example.storyloom_community_service.model.Message;
 import com.example.storyloom_community_service.model.Room;
 import com.example.storyloom_community_service.repo.MessageRepo;
@@ -25,14 +27,15 @@ public class ChatController {
     @Autowired
     private MessageRepo messageRepository;
 
+    @Autowired
+    private KafkaProducerService kafkaProducer;
+
     @MessageMapping("/chat/{roomId}")
     @Transactional
     public void handleMessage(
             @DestinationVariable String roomId,
             @Payload MessageRequest request, // Use a DTO instead of String
             Principal principal) {
-        System.out.println("RECEIVED from " + principal.getName()
-                + " for room " + roomId + ": " + request.getContent());
 
         String username = principal.getName();
 
@@ -43,13 +46,14 @@ public class ChatController {
             return;
         }
 
-        Message message = new Message(principal.getName(), request.getContent());
-        message.setRoom(room);
-        messageRepository.save(message);
+        //  Create Kafka Event
+        ChatMessageEvent event = new ChatMessageEvent(roomId,username, request.getContent());
 
-        System.out.println("BROADCASTING to /topic/room/" + roomId);
 
-        messagingTemplate.convertAndSend("/topic/room/" + roomId, message);
+        //  Send to Kafka
+        kafkaProducer.send(event);
+
+        messagingTemplate.convertAndSend("/topic/room/" + roomId, event);
     }
 
 }
