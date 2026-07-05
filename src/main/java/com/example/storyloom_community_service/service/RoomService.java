@@ -54,6 +54,7 @@ public class RoomService {
             }
 
             roomRepo.delete(room);
+
             return ResponseEntity.ok("Room Deleted!");
         }catch (Exception e){
             return ResponseEntity.badRequest().body(e.getMessage());
