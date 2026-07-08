@@ -1,12 +1,12 @@
 # Storyloom Community Service
 
-A microservice powering **real-time chat rooms** for the [Storyloom](https://github.com/zahiqibrahim/storyloom) platform. Users can create, join, and leave chat rooms, and exchange messages in real time via **WebSocket (STOMP)**, backed by **Apache Kafka** for reliable message persistence and **PostgreSQL** for durable storage.
+A microservice powering real-time chat rooms for the [Storyloom](https://github.com/zahiqibrahim/storyloom) platform. Users can create, join, and leave chat rooms, and exchange messages in real time via WebSocket (STOMP), backed by Apache Kafka for reliable message persistence and PostgreSQL for durable storage.
 
 ---
 
 ## Table of Contents
 
-- [Architecture Overview](#architecture-overview)
+- [Overview](#overview)
 - [Tech Stack](#tech-stack)
 - [Prerequisites](#prerequisites)
 - [Infrastructure Dependencies](#infrastructure-dependencies)
@@ -22,68 +22,40 @@ A microservice powering **real-time chat rooms** for the [Storyloom](https://git
 
 ---
 
-## Architecture Overview
+## Overview
 
-```
-┌──────────────┐       ┌──────────────────────────┐       ┌───────────────┐
-│              │  HTTP  │                          │       │               │
-│   Client /   │──────►│   Storyloom Community    │──────►│   PostgreSQL  │
-│   Gateway    │        │   Service  (:8090)       │       │   (-community │
-│              │◄──────│                          │◄──────│   -db)        │
-│              │  WS    │                          │       │               │
-└──────────────┘◄──────►└────────────┬─────────────┘       └───────────────┘
-     STOMP                        │  │
-                                  ▼  ▼
-                          ┌──────────────────┐
-                          │  Apache Kafka    │
-                          │  (topic:         │
-                          │   chat-messages) │
-                          └──────────────────┘
-                                  │
-                   ┌──────────────┘
-                   ▼
-            Kafka Consumer (same service)
-            persists message to DB
-```
+The service is part of the Storyloom microservice ecosystem and registers itself with Eureka for service discovery. An API Gateway sits in front, authenticating requests and forwarding them with an `X-Authenticated-User` header.
 
-The service is part of the **Storyloom microservice ecosystem** and registers itself with **Eureka** for service discovery. An API Gateway sits in front, authenticating requests and forwarding them with an `X-Authenticated-User` header.
-
-### Message Flow
+**Message flow:**
 
 1. A connected client sends a message via STOMP to `/app/chat/{roomId}`.
-2. The `ChatController` validates the user is a room member, then **publishes a `ChatMessageEvent` to Kafka** and **broadcasts it to the WebSocket topic** `/topic/room/{roomId}`.
-3. The `KafkaConsumerService` consumes the event from the `chat-messages` topic and **persists the message to PostgreSQL**.
+2. The `ChatController` validates the user is a room member, then publishes a `ChatMessageEvent` to Kafka and broadcasts it to the WebSocket topic `/topic/room/{roomId}`.
+3. The `KafkaConsumerService` consumes the event from the `chat-messages` topic and persists the message to PostgreSQL.
 4. Other clients subscribed to the room's topic receive the message in real time.
-
----
 
 ## Tech Stack
 
 | Technology | Purpose |
 |---|---|
-| **Java 21** | Runtime |
-| **Spring Boot 4.1.0** | Application framework |
-| **Spring Cloud 2025.1.2** | Microservice tooling |
-| **Spring Data JPA / Hibernate** | ORM & database access |
-| **Spring WebSocket (STOMP)** | Real-time bidirectional messaging |
-| **Spring Kafka** | Event-driven message persistence |
-| **Netflix Eureka Client** | Service discovery |
-| **OpenFeign** | Inter-service HTTP communication |
-| **PostgreSQL** | Relational database |
-| **Lombok** | Boilerplate reduction |
-| **Maven** | Build tool |
-
----
+| Java 21 | Runtime |
+| Spring Boot 4.1.0 | Application framework |
+| Spring Cloud 2025.1.2 | Microservice tooling |
+| Spring Data JPA / Hibernate | ORM & database access |
+| Spring WebSocket (STOMP) | Real-time bidirectional messaging |
+| Spring Kafka | Event-driven message persistence |
+| Netflix Eureka Client | Service discovery |
+| OpenFeign | Inter-service HTTP communication |
+| PostgreSQL | Relational database |
+| Lombok | Boilerplate reduction |
+| Maven | Build tool |
 
 ## Prerequisites
 
-- **Java 21+** (JDK)
-- **Maven 3.9+** (or use the included `mvnw` wrapper)
-- **PostgreSQL 15+** running on `localhost:5432`
-- **Apache Kafka** running on `localhost:9092`
-- **Eureka Server** (for service registration — can be disabled if running standalone)
-
----
+- Java 21+ (JDK)
+- Maven 3.9+ (or the included `mvnw` wrapper)
+- PostgreSQL 15+ running on `localhost:5432`
+- Apache Kafka running on `localhost:9092`
+- A Eureka server for service registration (can be disabled for standalone runs)
 
 ## Infrastructure Dependencies
 
@@ -93,9 +65,9 @@ The service is part of the **Storyloom microservice ecosystem** and registers it
 | Apache Kafka | `localhost` | `9092` |
 | Eureka Server | `localhost` | `8761` |
 
-> **Note:** You can run Kafka and PostgreSQL using Docker Compose. See the [quick-start snippet](#running-with-docker-compose) below.
-
 ### Running with Docker Compose
+
+Kafka and PostgreSQL can be run locally via Docker Compose:
 
 ```yaml
 version: "3.8"
@@ -129,19 +101,11 @@ services:
       ZOOKEEPER_CLIENT_PORT: 2181
 ```
 
-Save as `docker-compose.yml` and run:
-
-```bash
-docker-compose up -d
-```
-
----
+Save as `docker-compose.yml` and run `docker-compose up -d`.
 
 ## Configuration
 
 All configuration lives in `src/main/resources/application.properties`.
-
-### Key Properties
 
 | Property | Default | Description |
 |---|---|---|
@@ -156,9 +120,7 @@ All configuration lives in `src/main/resources/application.properties`.
 | `spring.kafka.producer.key-serializer` | `StringSerializer` | Kafka key serializer |
 | `spring.kafka.producer.value-serializer` | `JsonSerializer` | Kafka value serializer |
 
-### Environment Variables
-
-You can override any property using Spring's standard environment variable binding. For example:
+Any property can be overridden via Spring's standard environment variable binding:
 
 ```bash
 export SPRING_DATASOURCE_PASSWORD=your_secure_password
@@ -166,53 +128,40 @@ export SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
 java -jar target/storyloom-community-service-0.0.1-SNAPSHOT.jar
 ```
 
----
-
 ## Building & Running
 
-### Build
-
 ```bash
-# Using Maven wrapper (recommended)
 ./mvnw clean package
-
-# Or with installed Maven
-mvn clean package
+./mvnw spring-boot:run
 ```
 
-### Run
+Or run the built JAR directly:
 
 ```bash
-# Using Maven wrapper
-./mvnw spring-boot:run
-
-# Or from the built JAR
 java -jar target/storyloom-community-service-0.0.1-SNAPSHOT.jar
 ```
 
-The service starts on **port 8090** and registers with Eureka at `http://localhost:8761/eureka`.
-
----
+The service starts on port 8090 and registers with Eureka at `http://localhost:8761/eureka`.
 
 ## API Reference
 
-All REST endpoints require the `X-Authenticated-User` header (populated by the API Gateway after authentication).
+All REST endpoints require the `X-Authenticated-User` header, populated by the API Gateway after authentication.
 
 ### REST Endpoints
 
 Base path: `/room`
 
-| Method | Endpoint | Description | Auth Header |
-|---|---|---|---|
-| `POST` | `/room/create` | Create a new chat room | Required |
-| `DELETE` | `/room/delete/{roomId}` | Delete a room (owner only) | Required |
-| `POST` | `/room/join/{roomId}` | Join a room | Required |
-| `POST` | `/room/leave/{roomId}` | Leave a room | Required |
-| `GET` | `/room/getMyRooms` | Get all rooms the user has joined | Required |
-| `GET` | `/room/getMessages/{roomId}` | Get all messages in a room | Required |
-| `GET` | `/room/getRoomDetails/{roomId}` | Get full room details | Required |
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/room/create` | Create a new chat room |
+| `DELETE` | `/room/delete/{roomId}` | Delete a room (owner only) |
+| `POST` | `/room/join/{roomId}` | Join a room |
+| `POST` | `/room/leave/{roomId}` | Leave a room |
+| `GET` | `/room/getMyRooms` | Get all rooms the user has joined |
+| `GET` | `/room/getMessages/{roomId}` | Get all messages in a room |
+| `GET` | `/room/getRoomDetails/{roomId}` | Get full room details |
 
-#### Create Room
+**Create room**
 
 ```http
 POST /room/create
@@ -225,7 +174,7 @@ Content-Type: application/json
 }
 ```
 
-**Response (200):**
+Response:
 
 ```json
 {
@@ -239,44 +188,33 @@ Content-Type: application/json
 }
 ```
 
-#### Join Room
+**Join / leave / delete room**
 
 ```http
 POST /room/join/fantasy-writers
 X-Authenticated-User: janedoe
 ```
 
-#### Leave Room
-
 ```http
 POST /room/leave/fantasy-writers
 X-Authenticated-User: janedoe
 ```
-
-#### Delete Room
 
 ```http
 DELETE /room/delete/fantasy-writers
 X-Authenticated-User: johndoe
 ```
 
-> Only the room **owner** can delete a room.
+Only the room owner can delete it.
 
-#### Get My Rooms
-
-```http
-GET /room/getMyRooms
-X-Authenticated-User: johndoe
-```
-
-#### Get Messages
+**Get messages**
 
 ```http
 GET /room/getMessages/fantasy-writers
 X-Authenticated-User: johndoe
 ```
 
-**Response (200):**
+Response:
 
 ```json
 [
@@ -289,22 +227,11 @@ X-Authenticated-User: johndoe
 ]
 ```
 
-#### Get Room Details
-
-```http
-GET /room/getRoomDetails/fantasy-writers
-X-Authenticated-User: johndoe
-```
-
 ### WebSocket Messaging
 
-The service exposes a **STOMP over WebSocket** endpoint for real-time chat.
+The service exposes a STOMP-over-WebSocket endpoint for real-time chat.
 
-#### Connecting
-
-**STOMP endpoint:** `ws://localhost:8090/ws/chat` (with SockJS fallback at the same URL)
-
-Include the `X-Authenticated-User` header in the HTTP handshake request:
+**Connecting** — STOMP endpoint: `ws://localhost:8090/ws/chat` (with SockJS fallback at the same URL). Include the `X-Authenticated-User` header in the HTTP handshake request:
 
 ```javascript
 const socket = new SockJS("http://localhost:8090/ws/chat");
@@ -320,9 +247,7 @@ stompClient.connect(
 );
 ```
 
-#### Subscribing to a Room
-
-Subscribe to the room's topic to receive real-time messages:
+**Subscribing to a room:**
 
 ```javascript
 stompClient.subscribe("/topic/room/fantasy-writers", function (message) {
@@ -331,9 +256,7 @@ stompClient.subscribe("/topic/room/fantasy-writers", function (message) {
 });
 ```
 
-#### Sending a Message
-
-Send a message to a specific room:
+**Sending a message:**
 
 ```javascript
 stompClient.send(
@@ -343,9 +266,7 @@ stompClient.send(
 );
 ```
 
-#### Broadcast Event Payload
-
-Messages broadcast to subscribers have the following structure:
+**Broadcast event payload:**
 
 ```json
 {
@@ -355,11 +276,9 @@ Messages broadcast to subscribers have the following structure:
 }
 ```
 
----
-
 ## Data Model
 
-### Room
+**Room**
 
 | Field | Type | Description |
 |---|---|---|
@@ -367,11 +286,11 @@ Messages broadcast to subscribers have the following structure:
 | `roomId` | `String` (unique) | Custom room identifier |
 | `roomDescription` | `String` (TEXT) | Room description |
 | `owner` | `String` | Username of the room creator |
-| `members` | `List<String>` (element collection) | List of member usernames |
+| `members` | `List<String>` | List of member usernames |
 | `roomCreatedAt` | `LocalDateTime` | Timestamp of room creation |
 | `messages` | `List<Message>` (one-to-many) | All messages in the room |
 
-### Message
+**Message**
 
 | Field | Type | Description |
 |---|---|---|
@@ -381,7 +300,7 @@ Messages broadcast to subscribers have the following structure:
 | `timeStamp` | `LocalDateTime` | Timestamp of message creation |
 | `room` | `Room` (many-to-one) | Parent room |
 
-### DTOs
+**DTOs**
 
 | Class | Fields | Purpose |
 |---|---|---|
@@ -389,29 +308,9 @@ Messages broadcast to subscribers have the following structure:
 | `createRoomReq` | `roomId`, `roomDescription` | Room creation request body |
 | `MessageRequest` | `content` | WebSocket message payload from clients |
 
----
-
 ## Kafka Message Flow
 
-```
-Client (STOMP)
-    │
-    ▼
-ChatController.handleMessage()
-    │
-    ├──► KafkaProducerService.send()  ──►  Kafka Topic: "chat-messages"
-    │                                              │
-    │                                              ▼
-    │                                     KafkaConsumerService.consume()
-    │                                              │
-    │                                              ▼
-    │                                     MessageRepo.save()  ──►  PostgreSQL
-    │
-    └──► SimpMessagingTemplate.convertAndSend()  ──►  /topic/room/{roomId}
-                                                        │
-                                                        ▼
-                                                  All subscribed clients
-```
+A client sends a message over STOMP, which `ChatController.handleMessage()` receives. From there, `KafkaProducerService.send()` publishes the event to the `chat-messages` Kafka topic, and `KafkaConsumerService.consume()` picks it up and persists it via `MessageRepo.save()` to PostgreSQL. In parallel, `SimpMessagingTemplate.convertAndSend()` broadcasts the message to `/topic/room/{roomId}`, delivering it to all subscribed clients.
 
 - **Topic:** `chat-messages`
 - **Producer serializer:** `StringSerializer` (key) / `JsonSerializer` (value)
@@ -419,25 +318,20 @@ ChatController.handleMessage()
 - **Consumer deserializer:** `ErrorHandlingDeserializer` wrapping `JsonDeserializer`
 - **Default type:** `com.example.storyloom_community_service.dto.ChatMessageEvent`
 
----
-
 ## WebSocket Authentication
 
-The service uses a **two-phase authentication** approach for WebSocket connections:
+The service uses a two-phase authentication approach for WebSocket connections:
 
-1. **HTTP Handshake Phase** — The `WebSocketConfig` registers a `HandshakeInterceptor` that reads the `X-Authenticated-User` header from the upgrade request and stores the username in the WebSocket session attributes.
-
-2. **STOMP CONNECT Phase** — The `WebSocketAuthConfig` registers a `ChannelInterceptor` on the inbound channel. When a `STOMP CONNECT` command is received, it reads the username from session attributes and sets it as the `Principal` on the STOMP connection. This principal is then available in `@MessageMapping` handlers via the `Principal` parameter.
-
----
+1. **HTTP handshake phase** — `WebSocketConfig` registers a `HandshakeInterceptor` that reads the `X-Authenticated-User` header from the upgrade request and stores the username in the WebSocket session attributes.
+2. **STOMP CONNECT phase** — `WebSocketAuthConfig` registers a `ChannelInterceptor` on the inbound channel. When a STOMP CONNECT command is received, it reads the username from session attributes and sets it as the `Principal` on the STOMP connection, making it available in `@MessageMapping` handlers via the `Principal` parameter.
 
 ## Project Structure
 
 ```
 storyloom-community-service/
-├── pom.xml                          # Maven project descriptor
-├── mvnw / mvnw.cmd                  # Maven wrapper scripts
-├── .mvn/                            # Maven wrapper config
+├── pom.xml
+├── mvnw / mvnw.cmd
+├── .mvn/
 ├── src/
 │   ├── main/
 │   │   ├── java/com/example/storyloom_community_service/
@@ -476,7 +370,3 @@ storyloom-community-service/
 ## License
 
 This project is part of the Storyloom platform. Contact the maintainer for licensing details.
-
----
-
-*Maintained by [Zahiq Ibrahim](https://github.com/zahiqibrahim)*
